@@ -1,19 +1,21 @@
 import fs from "fs";
+import { parseVariables, replaceVariables } from "./parseVariable.ts";
+import type { ParsedRequest, ParsedHttpFile } from "../types.ts";
 
-export interface ParsedRequest {
-  method: string;
-  url: string;
-  headers: Record<string, string>;
-  body?: string | undefined;
-  raw: string; // Por si querés mostrarlo completo
-}
-
-export function parseHttpFile(path: string): ParsedRequest[] | null {
+export function parseHttpFile(path: string): ParsedHttpFile | null {
   const content = fs.readFileSync(path, "utf8");
 
-  // Dividir requests por ###
-  const blocks = content
-    .split(/^###.*$/gm) // líneas que empiezan con ###
+  const variables = parseVariables(content);
+  const replacedContent = replaceVariables(content, variables);
+
+  // Eliminar líneas de variables (@var = valor)
+  const cleanedContent = replacedContent
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("@"))
+    .join("\n");
+
+  const blocks = cleanedContent
+    .split(/^###.*$/gm)
     .map((b) => b.trim())
     .filter((b) => b.length > 0);
 
@@ -22,7 +24,6 @@ export function parseHttpFile(path: string): ParsedRequest[] | null {
   for (const block of blocks) {
     const lines = block.split("\n").map((l) => l.trim());
 
-    // Primera línea: METHOD URL
     const firstLine = lines.shift();
     if (!firstLine) continue;
 
@@ -31,7 +32,7 @@ export function parseHttpFile(path: string): ParsedRequest[] | null {
     if (!method || !url) return null;
 
     const headers: Record<string, string> = {};
-    let bodyLines: string[] = [];
+    const bodyLines: string[] = [];
 
     let readingBody = false;
 
@@ -42,15 +43,14 @@ export function parseHttpFile(path: string): ParsedRequest[] | null {
       }
 
       if (!readingBody) {
-        // header
-        const split = line.split(":");
-        const key = split.shift();
-        const value = split.join(":");
+        const headerSplit = line.split(":");
+        const key = headerSplit.shift();
+        const value = headerSplit.join(":");
+
         if (key && value) {
           headers[key.trim()] = value.trim();
         }
       } else {
-        // body
         bodyLines.push(line);
       }
     }
@@ -64,5 +64,8 @@ export function parseHttpFile(path: string): ParsedRequest[] | null {
     });
   }
 
-  return requests;
+  return {
+    variables,
+    requests,
+  };
 }

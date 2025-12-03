@@ -1,0 +1,21 @@
+
+@host = https://jsonplaceholder.typicode.com
+@userId = 5
+@title = Hola desde mi CLI
+@contentType = application/json
+
+### Obtener datos de usuario
+GET {{host}}/users/{{userId}}
+
+### Obtener posts del usuario
+GET {{host}}/posts?userId={{userId}}
+
+### Crear un nuevo post
+POST {{host}}/posts
+Content-Type: {{contentType}}
+
+{
+  "title": "{{title}}",
+  "body": "Este post fue creado desde mi herramienta CLI",
+  "userId": "{{userId}}"
+}

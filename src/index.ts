@@ -12,4 +12,3 @@ program
 program.addCommand(runHttpCommand);
 
 program.parse();
-program.parse();
